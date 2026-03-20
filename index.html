@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="가정통신문 배달부 - Google Apps Script 기반 가정통신문 발송·확인·서명 시스템. 제작 가이드 및 사용 설명서.">
+  <meta property="og:title" content="📬 가정통신문 배달부 - 제작 가이드 & 사용 설명서">
+  <meta property="og:description" content="Google Apps Script로 만드는 가정통신문 발송·확인·서명 시스템. 누구나 무료로 제작할 수 있습니다.">
+  <meta property="og:type" content="website">
+  <title>📬 가정통신문 배달부 - 제작 가이드 & 사용 설명서</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap');
+    :root{
+      --blue:#1a73e8;--blue-dark:#1557b0;--green:#34a853;--red:#ea4335;
+      --orange:#fbbc04;--bg:#f0f4f8;--card:#fff;--text:#1f2937;
+      --muted:#6b7280;--border:#e5e7eb;--code-bg:#1e293b;--radius:14px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
+    a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+
+    /* ===== 상단 네비게이션 ===== */
+    .top-nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:56px}
+    .top-nav .logo{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap}
+    .top-nav .logo span{font-size:22px}
+    .nav-tabs{display:flex;gap:4px;margin-left:auto}
+    .nav-tab{padding:8px 20px;border:none;background:transparent;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .2s;white-space:nowrap;font-family:inherit}
+    .nav-tab:hover{background:#f0f4f8;color:var(--text)}
+    .nav-tab.on{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(26,115,232,.3)}
+    .nav-tab.on.guide{background:var(--blue)}
+    .nav-tab.on.manual{background:var(--green)}
+
+    /* ===== 히어로 ===== */
+    .hero{padding:60px 32px;text-align:center;position:relative;overflow:hidden;transition:background .4s}
+    .hero.guide-bg{background:linear-gradient(135deg,#1a73e8 0%,#4285f4 40%,#34a853 100%)}
+    .hero.manual-bg{background:linear-gradient(135deg,#34a853 0%,#1a73e8 60%,#4285f4 100%)}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.1) 0%,transparent 60%)}
+    .hero *{position:relative;z-index:1;color:#fff}
+    .hero .emoji{font-size:72px;margin-bottom:16px}
+    .hero h1{font-size:34px;font-weight:900;margin-bottom:6px;letter-spacing:-1px}
+    .hero .sub{font-size:17px;opacity:.9;margin-bottom:20px}
+    .hero .desc{font-size:14px;opacity:.8;max-width:600px;margin:0 auto}
+    .hero .tags{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .hero .tag{background:rgba(255,255,255,.18);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600}
+
+    /* ===== 메인 컨텐츠 ===== */
+    .content-area{max-width:880px;margin:0 auto;padding:32px 24px}
+    .page{display:none} .page.on{display:block}
+
+    /* ===== 목차 ===== */
+    .toc{background:var(--card);border-radius:var(--radius);padding:28px;margin-bottom:28px;box-shadow:0 2px 16px rgba(0,0,0,.05)}
+    .toc h2{font-size:18px;font-weight:800;margin-bottom:14px}
+    .toc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+    .toc-link{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);font-size:13px;font-weight:600;transition:all .2s;cursor:pointer;color:var(--text)}
+    .toc-link:hover{border-color:var(--blue);background:#e8f0fe;transform:translateY(-1px);text-decoration:none}
+    .toc-num{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;color:#fff}
+    .toc-num.bl{background:var(--blue)} .toc-num.gr{background:var(--green)} .toc-num.or{background:var(--orange)} .toc-num.gy{background:var(--muted)}
+
+    /* ===== 섹션 ===== */
+    .sec{background:var(--card);border-radius:var(--radius);padding:28px;margin-bottom:22px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+    .sec h2{font-size:20px;font-weight:800;margin-bottom:18px;padding-bottom:10px;border-bottom:3px solid var(--blue);display:flex;align-items:center;gap:10px}
+    .sec h2.green{border-color:var(--green)} .sec h2.orange{border-color:var(--orange)}
+    .sec h3{font-size:16px;font-weight:700;margin:22px 0 10px;color:var(--blue);display:flex;align-items:center;gap:6px}
+    .sec h4{font-size:14px;font-weight:700;margin:14px 0 6px}
+    .sn{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex-shrink:0;color:#fff}
+    .sn.bl{background:var(--blue)} .sn.gr{background:var(--green)} .sn.or{background:var(--orange)}
+
+    /* ===== 공통 요소 ===== */
+    .alert{border-radius:10px;padding:14px 16px;font-size:13px;margin:14px 0;line-height:1.7}
+    .a-bl{background:#e8f0fe;border-left:4px solid var(--blue)}
+    .a-gr{background:#e6f4ea;border-left:4px solid var(--green)}
+    .a-rd{background:#fce8e6;border-left:4px solid var(--red)}
+    .a-yw{background:#fef3c7;border-left:4px solid var(--orange)}
+
+    code{background:#f1f3f5;padding:2px 6px;border-radius:4px;font-size:12px;color:var(--red);font-family:Consolas,monospace}
+    pre{background:var(--code-bg);color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto;font-size:12px;line-height:1.6;margin:12px 0;font-family:Consolas,monospace}
+
+    ol.st{padding-left:22px} ol.st>li{margin-bottom:10px;font-size:14px}
+    ul.sub{padding-left:18px;margin-top:4px} ul.sub li{font-size:13px;margin-bottom:3px;list-style:disc}
+
+    .feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:14px 0}
+    .fi{background:#f8fafc;padding:16px;border-radius:12px;border:1px solid var(--border);transition:all .2s}
+    .fi:hover{border-color:var(--blue);transform:translateY(-2px)}
+    .fi .ic{font-size:30px;margin-bottom:6px} .fi .t{font-weight:700;font-size:14px;margin-bottom:3px} .fi .d{font-size:12px;color:var(--muted);line-height:1.5}
+
+    .file-box{display:flex;align-items:center;gap:12px;background:#f8fafc;padding:14px 18px;border-radius:10px;border:1px solid var(--border);margin:8px 0}
+    .file-box .ic{font-size:28px;flex-shrink:0} .file-box .nm{font-weight:700;font-size:14px} .file-box .ds{font-size:12px;color:var(--muted);margin-top:2px}
+
+    .flow{background:#f8fafc;border-radius:12px;padding:22px;text-align:center;margin:14px 0;border:1px solid var(--border);font-size:14px;line-height:2.2}
+    .flow .ar{color:var(--blue);font-size:18px}
+
+    table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+    th{background:#f0f4f8;padding:8px 12px;text-align:left;font-weight:700;border:1px solid var(--border);white-space:nowrap}
+    td{padding:8px 12px;border:1px solid var(--border)} tr:nth-child(even){background:#fafbfc}
+
+    .badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600}
+    .b-gr{background:#e6f4ea;color:var(--green)} .b-rd{background:#fce8e6;color:var(--red)} .b-bl{background:#e8f0fe;color:var(--blue)} .b-gy{background:#f3f4f6;color:var(--muted)}
+
+    .checklist{list-style:none;padding:0}
+    .checklist li{padding:7px 0 7px 26px;font-size:14px;border-bottom:1px solid var(--border);position:relative}
+    .checklist li:before{content:'☐';position:absolute;left:0;font-size:15px;color:var(--blue)}
+
+    .tab-demo{display:flex;gap:3px;background:#f1f3f5;border-radius:8px;padding:3px;margin:10px 0}
+    .tab-demo span{flex:1;padding:7px 10px;border-radius:6px;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+    .tab-demo span.on{background:var(--blue);color:#fff}
+
+    .divider{height:3px;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:3px;margin:36px 0}
+
+    strong{color:var(--blue)}
+
+    /* ===== 푸터 ===== */
+    .footer{text-align:center;padding:40px 24px;color:var(--muted);font-size:12px;line-height:1.8;border-top:1px solid var(--border);margin-top:20px}
+    .footer a{color:var(--blue)}
+
+    /* ===== 탑 버튼 ===== */
+    .go-top{position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;border:none;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(26,115,232,.3);display:none;align-items:center;justify-content:center;z-index:50;transition:all .2s}
+    .go-top:hover{transform:scale(1.1)}
+    .go-top.show{display:flex}
+
+    /* ===== 반응형 ===== */
+    @media(max-width:700px){
+      .top-nav{padding:0 12px;gap:8px;height:50px}
+      .top-nav .logo{font-size:15px}
+      .nav-tab{padding:6px 12px;font-size:12px}
+      .hero{padding:40px 20px} .hero h1{font-size:26px} .hero .emoji{font-size:56px}
+      .content-area{padding:20px 16px}
+      .sec{padding:20px}
+      .toc-list{grid-template-columns:1fr}
+      .feat{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:480px){
+      .nav-tabs{gap:2px}
+      .nav-tab{padding:6px 10px;font-size:11px}
+      .feat{grid-template-columns:1fr}
+    }
+
+    @media print{
+      .top-nav,.go-top{display:none !important}
+      .page{display:block !important}
+      .hero{padding:30px;break-after:page}
+      .sec{break-inside:avoid;box-shadow:none;border:1px solid var(--border)}
+      @page{margin:12mm}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== 상단 네비게이션 ===== -->
+<nav class="top-nav">
+  <div class="logo"><span>📬</span> 가정통신문 배달부</div>
+  <div class="nav-tabs">
+    <button class="nav-tab guide on" onclick="switchPage('guide')">📖 제작 가이드</button>
+    <button class="nav-tab manual" onclick="switchPage('manual')">📋 사용 설명서</button>
+  </div>
+</nav>
+
+<!-- ===== 히어로 ===== -->
+<div class="hero guide-bg" id="hero">
+  <div class="emoji">📬</div>
+  <h1>가정통신문 배달부</h1>
+  <div class="sub">Google Apps Script 기반 가정통신문 발송·확인·서명 시스템</div>
+  <div class="desc" id="heroDesc">PDF 가정통신문을 업로드하고, 학부모에게 이메일로 발송하고, 열람·서명·회신을 추적하는 완전 무료 시스템입니다. 이 가이드를 따라하면 누구나 만들 수 있습니다.</div>
+  <div class="tags">
+    <span class="tag">🏫 학교 특수학급/통합지원실</span>
+    <span class="tag">🛠️ Google Apps Script</span>
+    <span class="tag">💰 완전 무료</span>
+    <span class="tag">📅 2026.03</span>
+  </div>
+</div>
+
+<div class="content-area">
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║                   제작 가이드 페이지                      ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="page on" id="page-guide">
+
+<div class="toc">
+  <h2>📑 제작 가이드 목차</h2>
+  <div class="toc-list">
+    <a class="toc-link" href="#g-overview"><span class="toc-num bl">1</span>시스템 개요</a>
+    <a class="toc-link" href="#g-arch"><span class="toc-num bl">2</span>시스템 구조</a>
+    <a class="toc-link" href="#g-files"><span class="toc-num bl">3</span>파일 구성 (4개)</a>
+    <a class="toc-link" href="#g-prep"><span class="toc-num gy">4</span>사전 준비</a>
+    <a class="toc-link" href="#g-s1"><span class="toc-num bl">5</span>Sheets 생성</a>
+    <a class="toc-link" href="#g-s2"><span class="toc-num bl">6</span>Apps Script 열기</a>
+    <a class="toc-link" href="#g-s3"><span class="toc-num or">7</span>코드 입력 (핵심!)</a>
+    <a class="toc-link" href="#g-s4"><span class="toc-num gr">8</span>권한 승인</a>
+    <a class="toc-link" href="#g-s5"><span class="toc-num gr">9</span>시트 생성 & 배포</a>
+    <a class="toc-link" href="#g-s6"><span class="toc-num gr">10</span>테스트</a>
+    <a class="toc-link" href="#g-trouble"><span class="toc-num or">11</span>문제 해결</a>
+    <a class="toc-link" href="#g-update"><span class="toc-num gy">12</span>업데이트 방법</a>
+  </div>
+</div>
+
+<!-- G1. 시스템 개요 -->
+<div class="sec" id="g-overview">
+  <h2><span class="sn bl">1</span> 시스템 개요</h2>
+  <p>학교에서 발송하는 가정통신문을 디지털로 관리하는 시스템입니다. PDF 업로드 → 이메일 발송 → 학부모 열람/서명 → 확인현황 추적 → 보고서 인쇄까지 한 번에 처리합니다.</p>
+  <div class="feat">
+    <div class="fi"><div class="ic">👨‍👩‍👧‍👦</div><div class="t">학생/학부모 관리</div><div class="d">학번, 이름, 학급, 학부모 정보 CRUD</div></div>
+    <div class="fi"><div class="ic">📤</div><div class="t">PDF 업로드</div><div class="d">드래그&드롭 → Google Drive 자동 저장</div></div>
+    <div class="fi"><div class="ic">📧</div><div class="t">이메일 발송</div><div class="d">학부모에게 HTML 알림 이메일</div></div>
+    <div class="fi"><div class="ic">📱</div><div class="t">학부모 열람</div><div class="d">모바일 최적화 PDF 열람 페이지</div></div>
+    <div class="fi"><div class="ic">✍️</div><div class="t">2가지 서명</div><div class="d">캔버스 직접 서명 + 체크박스 간편 서명</div></div>
+    <div class="fi"><div class="ic">🔔</div><div class="t">리마인더</div><div class="d">수동/자동(매일 9시) 리마인더 발송</div></div>
+    <div class="fi"><div class="ic">➕</div><div class="t">추가 발송</div><div class="d">나중에 추가된 학생에게 기존 문서 발송</div></div>
+    <div class="fi"><div class="ic">🖨️</div><div class="t">인쇄 보고서</div><div class="d">문서별 상세 + 종합 통계 보고서</div></div>
+  </div>
+  <div class="alert a-gr">💰 <strong>완전 무료</strong>입니다. Google 계정만 있으면 됩니다. 서버/호스팅 비용이 전혀 없습니다.</div>
+</div>
+
+<!-- G2. 시스템 구조 -->
+<div class="sec" id="g-arch">
+  <h2><span class="sn bl">2</span> 시스템 구조</h2>
+  <table>
+    <tr><th>구성요소</th><th>기술</th><th>역할</th></tr>
+    <tr><td>서버</td><td>Google Apps Script</td><td>백엔드 로직</td></tr>
+    <tr><td>데이터베이스</td><td>Google Sheets (3개 시트)</td><td>학생정보, 문서목록, 확인현황</td></tr>
+    <tr><td>파일 저장소</td><td>Google Drive</td><td>PDF 파일 저장</td></tr>
+    <tr><td>이메일</td><td>Gmail (MailApp)</td><td>알림/리마인더 발송</td></tr>
+    <tr><td>프론트엔드</td><td>HTML + CSS + JS</td><td>관리자/학부모/인쇄 페이지</td></tr>
+  </table>
+  <div class="flow">
+    <strong>👨‍🏫 교사</strong>: PDF 업로드 + 문서 등록<br><span class="ar">↓</span><br>
+    <strong>📁 Drive</strong> 저장 + <strong>📋 Sheets</strong> 기록<br><span class="ar">↓</span><br>
+    <strong>📧 이메일 발송</strong> → 학부모에게 확인 링크<br><span class="ar">↓</span><br>
+    <strong>👨‍👩‍👧 학부모</strong>: 링크 클릭 → PDF 열람 → 동의/서명<br><span class="ar">↓</span><br>
+    <strong>📊 Sheets</strong>에 열람/회신/서명 자동 기록<br><span class="ar">↓</span><br>
+    <strong>🖨️ 교사</strong>: 확인현황 보고서 인쇄
+  </div>
+</div>
+
+<!-- G3. 파일 구성 -->
+<div class="sec" id="g-files">
+  <h2><span class="sn bl">3</span> 파일 구성 (총 4개)</h2>
+  <div class="file-box"><div class="ic">⚙️</div><div><div class="nm">Code.gs</div><div class="ds">서버 스크립트 통합본 — 전체 백엔드 로직</div></div></div>
+  <div class="file-box"><div class="ic">🖥️</div><div><div class="nm">AdminDashboard.html</div><div class="ds">관리자 대시보드 — 4개 탭 UI</div></div></div>
+  <div class="file-box"><div class="ic">📱</div><div><div class="nm">ParentView.html</div><div class="ds">학부모 페이지 — PDF 열람 + 서명 + 회신</div></div></div>
+  <div class="file-box"><div class="ic">🖨️</div><div><div class="nm">PrintView.html</div><div class="ds">인쇄 페이지 — 상세 보고서 + 종합 보고서</div></div></div>
+  <div class="alert a-bl">💡 4개 파일의 소스코드는 별도로 제공됩니다. 이 가이드의 절차대로 Apps Script에 입력하면 됩니다.</div>
+</div>
+
+<!-- G4. 사전 준비 -->
+<div class="sec" id="g-prep">
+  <h2><span class="sn gy">4</span> 사전 준비</h2>
+  <ul class="checklist">
+    <li>Google 계정 (Gmail 또는 Google Workspace)</li>
+    <li>Chrome 브라우저 (최신 버전)</li>
+    <li>4개 코드 파일 (별도 제공)</li>
+    <li>테스트용 PDF 파일 1개</li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<!-- G5~G9 설치 단계 -->
+<div class="sec" id="g-s1">
+  <h2><span class="sn bl">5</span> Google Sheets 생성</h2>
+  <ol class="st">
+    <li><a href="https://sheets.google.com" target="_blank">sheets.google.com</a> 접속 → <strong>+ 새 스프레드시트</strong></li>
+    <li>이름을 <strong>「가정통신문 배달부」</strong>로 변경</li>
+    <li>URL에서 <strong>스프레드시트 ID</strong>를 복사 (메모장에 저장)</li>
+  </ol>
+  <div class="alert a-bl">📋 URL: <code>https://docs.google.com/spreadsheets/d/<strong>여기가_ID</strong>/edit</code><br><code>/d/</code>와 <code>/edit</code> 사이 문자열이 ID입니다.</div>
+</div>
+
+<div class="sec" id="g-s2">
+  <h2><span class="sn bl">6</span> Apps Script 편집기 열기</h2>
+  <ol class="st">
+    <li>스프레드시트 상단: <strong>확장 프로그램 → Apps Script</strong></li>
+    <li>프로젝트 이름을 <strong>「가정통신문 배달부」</strong>로 변경</li>
+  </ol>
+</div>
+
+<div class="sec" id="g-s3">
+  <h2><span class="sn or">7</span> 코드 입력 ⭐ 핵심 단계!</h2>
+  <h3>⚙️ 7-1. Code.gs</h3>
+  <ol class="st">
+    <li>Code.gs 기존 내용 <strong>Ctrl+A → Delete</strong></li>
+    <li>제공된 Code.gs 파일 내용 전체 붙여넣기</li>
+    <li>⚠️ <strong>SPREADSHEET_ID를 본인 ID로 교체!</strong></li>
+  </ol>
+  <div class="alert a-rd">🚨 <code>const SPREADSHEET_ID = '여기에_스프레드시트_ID_입력';</code> ← 이 부분을 5단계에서 복사한 ID로 반드시 교체하세요. 안 하면 전체 기능이 작동하지 않습니다.</div>
+
+  <h3>🖥️ 7-2. AdminDashboard.html</h3>
+  <ol class="st">
+    <li><strong>+</strong> 버튼 → <strong>HTML</strong> → 파일명: <strong>AdminDashboard</strong></li>
+    <li>기본 내용 삭제 후 제공된 파일 내용 붙여넣기</li>
+  </ol>
+
+  <h3>📱 7-3. ParentView.html</h3>
+  <ol class="st"><li>동일 방법으로 <strong>ParentView</strong> 파일 추가 후 내용 붙여넣기</li></ol>
+
+  <h3>🖨️ 7-4. PrintView.html</h3>
+  <ol class="st"><li>동일 방법으로 <strong>PrintView</strong> 파일 추가 후 내용 붙여넣기</li></ol>
+
+  <div class="alert a-gr">✅ <strong>파일 4개 확인:</strong> Code.gs / AdminDashboard.html / ParentView.html / PrintView.html</div>
+  <p><strong>Ctrl+S</strong>로 모든 파일 저장!</p>
+</div>
+
+<div class="sec" id="g-s4">
+  <h2><span class="sn gr">8</span> 권한 승인 (최초 1회)</h2>
+  <ol class="st">
+    <li>함수 선택: <strong>authorizeAllPermissions</strong> → <strong>▶ 실행</strong></li>
+    <li>팝업: 「권한 검토」→ 계정 선택 → 「고급」→ 「프로젝트명으로 이동」→ 「허용」</li>
+    <li>「🎉 모든 권한이 승인되었습니다!」 알림 → 성공!</li>
+  </ol>
+</div>
+
+<div class="sec" id="g-s5">
+  <h2><span class="sn gr">9</span> 시트 생성 & 웹앱 배포</h2>
+  <h3>📋 시트 생성</h3>
+  <p>함수: <strong>setupSheets</strong> → <strong>▶ 실행</strong> → 3개 시트 자동 생성</p>
+
+  <h3>🌐 웹앱 배포</h3>
+  <ol class="st">
+    <li><strong>배포 → 새 배포</strong> → ⚙️ → <strong>웹 앱</strong></li>
+    <li>실행 사용자: <strong>나</strong> / 액세스: <strong>모든 사용자</strong></li>
+    <li><strong>배포</strong> 클릭 → 웹앱 URL 복사!</li>
+  </ol>
+  <div class="alert a-yw">⚠️ 코드 수정 후: <strong>배포 → 배포 관리 → ✏️ 수정 → 새 버전 → 배포</strong> (URL은 그대로 유지)</div>
+</div>
+
+<div class="sec" id="g-s6">
+  <h2><span class="sn gr">10</span> 테스트 체크리스트</h2>
+  <ul class="checklist">
+    <li>웹앱 접속 시 대시보드 정상 표시</li>
+    <li>학생 추가/수정/삭제/검색 작동</li>
+    <li>PDF 업로드 후 가정통신문 등록 성공</li>
+    <li>Google Drive에 PDF 파일 저장 확인</li>
+    <li>이메일 발송 후 수신 확인</li>
+    <li>이메일 링크 → 학부모 페이지 열림</li>
+    <li>동의/비동의 + 서명 제출 성공</li>
+    <li>관리자 상세현황에 데이터 반영</li>
+    <li>추가 발송 기능 작동</li>
+    <li>인쇄 보고서 + 종합 보고서 출력</li>
+  </ul>
+</div>
+
+<div class="divider"></div>
+
+<div class="sec" id="g-trouble">
+  <h2><span class="sn or">11</span> 문제 해결</h2>
+  <h4>❌ 로딩만 계속됨 (스피너 무한 회전)</h4>
+  <p>→ <code>SPREADSHEET_ID</code> 미설정. Code.gs 맨 위 확인.</p>
+  <h4>❌ "DriveApp 권한 없음" 오류</h4>
+  <p>→ <code>authorizeAllPermissions</code> 함수를 편집기에서 실행.</p>
+  <h4>❌ 코드 수정 후 변화 없음</h4>
+  <p>→ <strong>배포 관리 → 수정 → 새 버전 → 배포</strong> 필수!</p>
+  <h4>❌ "ParentView 파일을 찾을 수 없습니다"</h4>
+  <p>→ ParentView.html 파일이 미생성. 7-3 단계 수행.</p>
+  <h4>❌ 콘솔 "Unrecognized feature" 경고</h4>
+  <p>→ Google iframe 보안 정책. 기능에 무관. 무시.</p>
+</div>
+
+<div class="sec" id="g-update">
+  <h2><span class="sn gy">12</span> 업데이트 방법</h2>
+  <ol class="st">
+    <li>코드 수정 후 <strong>Ctrl+S</strong></li>
+    <li><strong>배포 → 배포 관리 → ✏️ 수정 → 새 버전 → 배포</strong></li>
+    <li>웹앱 새로고침</li>
+  </ol>
+</div>
+
+</div><!-- /page-guide -->
+
+
+<!-- ╔══════════════════════════════════════════════════════════╗ -->
+<!-- ║                    사용 설명서 페이지                      ║ -->
+<!-- ╚══════════════════════════════════════════════════════════╝ -->
+<div class="page" id="page-manual">
+
+<div class="toc">
+  <h2>📑 사용 설명서 목차</h2>
+  <div class="toc-list">
+    <a class="toc-link" href="#m-intro"><span class="toc-num gy">0</span>접속 방법</a>
+    <a class="toc-link" href="#m-a1"><span class="toc-num bl">1</span>[교사] 학생 관리</a>
+    <a class="toc-link" href="#m-a2"><span class="toc-num bl">2</span>[교사] 가정통신문 등록</a>
+    <a class="toc-link" href="#m-a3"><span class="toc-num bl">3</span>[교사] 이메일 발송</a>
+    <a class="toc-link" href="#m-a4"><span class="toc-num bl">4</span>[교사] 확인현황 관리</a>
+    <a class="toc-link" href="#m-a5"><span class="toc-num bl">5</span>[교사] 추가 발송</a>
+    <a class="toc-link" href="#m-a6"><span class="toc-num bl">6</span>[교사] 리마인더</a>
+    <a class="toc-link" href="#m-a7"><span class="toc-num bl">7</span>[교사] 인쇄/출력</a>
+    <a class="toc-link" href="#m-p1"><span class="toc-num or">8</span>[학부모] 확인 방법</a>
+    <a class="toc-link" href="#m-p2"><span class="toc-num or">9</span>[학부모] 서명/회신</a>
+    <a class="toc-link" href="#m-faq"><span class="toc-num gy">10</span>FAQ</a>
+  </div>
+</div>
+
+<!-- M0 접속 -->
+<div class="sec" id="m-intro">
+  <h2><span class="sn gy">0</span> 접속 방법</h2>
+  <h3>👨‍🏫 교사</h3>
+  <p>배포된 <strong>웹앱 URL</strong>에 접속합니다. 즐겨찾기 등록을 권장합니다.</p>
+  <h3>👨‍👩‍👧 학부모</h3>
+  <p>별도 회원가입/로그인 불필요. 수신된 이메일에서 <strong>「📋 가정통신문 확인하기」</strong> 버튼 클릭.</p>
+  <h3>🖥️ 관리자 대시보드 구성</h3>
+  <div class="tab-demo">
+    <span class="on">📄 가정통신문</span><span>📤 새 등록</span><span>👨‍👩‍👧‍👦 학생관리</span><span>⚙️ 설정</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- M1 학생 관리 -->
+<div class="sec" id="m-a1">
+  <h2 class="green"><span class="sn bl">1</span> [교사] 학생/학부모 관리</h2>
+  <h3>➕ 학생 추가</h3>
+  <ol class="st">
+    <li><strong>👨‍👩‍👧‍👦 학생관리</strong> 탭 → <strong>「➕ 추가」</strong></li>
+    <li>학번(필수), 학생이름(필수), 학급(필수), 학부모이름(필수), 이메일, 연락처 입력</li>
+    <li><strong>「✅ 등록」</strong> 클릭</li>
+  </ol>
+  <p><strong>✏️ 수정</strong>: 학생 옆 ✏️ 버튼 / <strong>🗑️ 삭제</strong>: 🗑️ 버튼 / <strong>🔍 검색</strong>: 검색창에 이름/학번/학급 입력</p>
+  <div class="alert a-gr">💡 <strong>일괄 등록</strong>: Google Sheets 「학생정보」 시트에 직접 데이터를 입력해도 됩니다.</div>
+</div>
+
+<!-- M2 가정통신문 등록 -->
+<div class="sec" id="m-a2">
+  <h2 class="green"><span class="sn bl">2</span> [교사] 가정통신문 등록</h2>
+  <ol class="st">
+    <li><strong>📤 새 등록</strong> 탭 클릭</li>
+    <li>PDF 파일을 <strong>드래그&드롭</strong> 또는 클릭하여 업로드 (최대 10MB)</li>
+    <li><strong>제목</strong>(필수), 마감일, 대상 학급, 발송자, 회신 필요 여부 설정</li>
+    <li><strong>「📤 등록하기」</strong> 클릭</li>
+  </ol>
+  <div class="alert a-bl">💡 등록하면 자동으로: Drive에 PDF 저장 + 확인현황에 학생별 행 생성 + 상태 「발송대기」</div>
+</div>
+
+<!-- M3 이메일 발송 -->
+<div class="sec" id="m-a3">
+  <h2 class="green"><span class="sn bl">3</span> [교사] 이메일 발송</h2>
+  <ol class="st">
+    <li><strong>📄 가정통신문</strong> 탭 → 해당 문서의 <strong>「📧 이메일 발송」</strong> 클릭</li>
+    <li>확인 후 승인 → 발송 결과(성공/실패 건수) 표시</li>
+  </ol>
+  <p>학부모는 아름다운 HTML 이메일을 받으며, 「📋 가정통신문 확인하기」 버튼으로 바로 접속합니다.</p>
+</div>
+
+<!-- M4 확인현황 -->
+<div class="sec" id="m-a4">
+  <h2 class="green"><span class="sn bl">4</span> [교사] 확인현황 관리</h2>
+  <p>각 문서 카드에 <strong>열람률/회신률 프로그레스 바</strong>가 표시됩니다.</p>
+  <p><strong>「📊 상세」</strong> 버튼 → 학생별 열람/회신/서명 상태 팝업:</p>
+  <table>
+    <tr><th>배지</th><th>의미</th></tr>
+    <tr><td><span class="badge b-gr">✅ 확인</span></td><td>열람 완료</td></tr>
+    <tr><td><span class="badge b-rd">❌ 미확인</span></td><td>미열람</td></tr>
+    <tr><td><span class="badge b-gr">👍 동의</span></td><td>동의 회신</td></tr>
+    <tr><td><span class="badge b-rd">👎 비동의</span></td><td>비동의 회신</td></tr>
+    <tr><td><span class="badge b-gy">—</span></td><td>미회신</td></tr>
+  </table>
+</div>
+
+<!-- M5 추가 발송 -->
+<div class="sec" id="m-a5">
+  <h2 class="green"><span class="sn bl">5</span> [교사] 추가 발송</h2>
+  <p>가정통신문 발송 후 새로 추가된 학생에게 기존 문서를 발송하는 기능.</p>
+  <ol class="st">
+    <li>「학생관리」에서 새 학생 추가</li>
+    <li>「가정통신문」 탭 → 해당 문서 <strong>「➕ 추가발송」</strong></li>
+    <li>미등록 학생 목록에서 선택 → <strong>「📧 발송」</strong></li>
+  </ol>
+</div>
+
+<!-- M6 리마인더 -->
+<div class="sec" id="m-a6">
+  <h2 class="green"><span class="sn bl">6</span> [교사] 리마인더</h2>
+  <p><strong>🔔 수동</strong>: 문서의 「🔔 리마인더」 버튼 → 미확인 학부모에게만 재발송</p>
+  <p><strong>⏰ 자동</strong>: 「⚙️ 설정」 탭 → 「✅ 활성화」 → 매일 오전 9시 자동 발송</p>
+</div>
+
+<!-- M7 인쇄 -->
+<div class="sec" id="m-a7">
+  <h2 class="green"><span class="sn bl">7</span> [교사] 인쇄 / 출력</h2>
+  <p><strong>🖨️ 문서별 보고서</strong>: 문서의 「🖨️ 인쇄」 버튼 → 학생별 상세 현황 + 서명 이미지 포함</p>
+  <p><strong>📊 종합 보고서</strong>: 탭 상단 「📊 종합보고서 인쇄」 → 전체 문서 현황 한눈에</p>
+  <p>새 탭에서 인쇄용 페이지가 열리며, <strong>「🖨️ 인쇄하기」</strong> 버튼 또는 <strong>Ctrl+P</strong>로 인쇄합니다.</p>
+</div>
+
+<div class="divider"></div>
+
+<!-- 학부모용 -->
+<div class="sec" id="m-p1">
+  <h2 class="orange"><span class="sn or">8</span> [학부모] 가정통신문 확인</h2>
+  <p>별도 회원가입이나 앱 설치가 필요 없습니다.</p>
+  <ol class="st">
+    <li>이메일에서 <strong>「📋 가정통신문 확인하기」</strong> 파란 버튼 클릭</li>
+    <li>학생 정보 + 문서 정보 확인</li>
+    <li>PDF 가정통신문이 페이지 안에 바로 표시됩니다</li>
+    <li>PDF가 안 보이면 「📥 새 창에서 열기」 링크 클릭</li>
+  </ol>
+</div>
+
+<div class="sec" id="m-p2">
+  <h2 class="orange"><span class="sn or">9</span> [학부모] 서명 및 회신</h2>
+  <h3>1단계: 동의 여부</h3>
+  <p><strong>👍 동의합니다</strong> 또는 <strong>👎 동의하지 않습니다</strong> 선택</p>
+  <h3>2단계: 서명 (택 1)</h3>
+  <p><strong>✍️ 직접 서명</strong>: 캔버스에 손가락/마우스로 서명 (잘못 그리면 「🔄 다시 그리기」)</p>
+  <p><strong>☑️ 체크 서명</strong>: 체크박스 체크 + 성명 확인</p>
+  <h3>3단계: 제출</h3>
+  <p>추가 의견 입력(선택) → <strong>「📩 회신 제출하기」</strong> 클릭 → 완료!</p>
+  <div class="alert a-yw">⚠️ 한 번 제출한 회신은 수정 불가. 수정 필요 시 담임 선생님께 문의.</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- FAQ -->
+<div class="sec" id="m-faq">
+  <h2><span class="sn gy">10</span> 자주 묻는 질문</h2>
+  <h4>Q: 학부모가 이메일을 못 받았습니다.</h4>
+  <p>→ 스팸/프로모션 폴더 확인. 없으면 「🔔 리마인더」로 재발송.</p>
+  <h4>Q: 비동의를 동의로 변경하고 싶습니다.</h4>
+  <p>→ Google Sheets 「확인현황」 시트에서 교사가 직접 수정 가능.</p>
+  <h4>Q: 하루 이메일 한도는?</h4>
+  <p>→ 무료 Gmail: 100건/일, Google Workspace: 1,500건/일. 대시보드 우측 상단에 잔여량 표시.</p>
+  <h4>Q: 모바일에서도 되나요?</h4>
+  <p>→ 네. 관리자 대시보드 + 학부모 페이지 모두 모바일 반응형.</p>
+  <h4>Q: PDF 없이 등록 가능한가요?</h4>
+  <p>→ 네. 제목만 입력하면 됨. 단, 학부모 페이지에서 PDF 미리보기가 없습니다.</p>
+  <h4>Q: 데이터는 어디에 저장되나요?</h4>
+  <p>→ 본인 Google 계정(Sheets, Drive)에만 저장. 외부 서버 사용 없음.</p>
+  <h4>Q: 여러 학급에 다른 문서를 보내려면?</h4>
+  <p>→ 가정통신문을 학급별로 따로 등록하고, 「대상 학급」을 해당 학급으로 설정.</p>
+</div>
+
+</div><!-- /page-manual -->
+
+</div><!-- /content-area -->
+
+<!-- ===== 푸터 ===== -->
+<div class="footer">
+  📬 <strong>가정통신문 배달부</strong> v3.0 | 오성중학교 통합지원실<br>
+  Google Apps Script 기반 | 2026년 3월<br>
+  <a href="https://github.com/kkbhong71" target="_blank">GitHub: kkbhong71</a> | Claude AI 지원으로 제작
+</div>
+
+<!-- 탑 버튼 -->
+<button class="go-top" id="goTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+/* ═══════ 페이지 전환 ═══════ */
+function switchPage(page) {
+  // 탭 상태
+  document.querySelectorAll('.nav-tab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelector('.nav-tab.' + page).classList.add('on');
+
+  // 페이지 상태
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('on'); });
+  document.getElementById('page-' + page).classList.add('on');
+
+  // 히어로 색상
+  var hero = document.getElementById('hero');
+  hero.className = page === 'guide' ? 'hero guide-bg' : 'hero manual-bg';
+
+  // 히어로 설명
+  var desc = document.getElementById('heroDesc');
+  if (page === 'guide') {
+    desc.textContent = 'PDF 가정통신문을 업로드하고, 학부모에게 이메일로 발송하고, 열람·서명·회신을 추적하는 완전 무료 시스템입니다. 이 가이드를 따라하면 누구나 만들 수 있습니다.';
+  } else {
+    desc.textContent = '교사와 학부모를 위한 사용 방법 안내입니다. 학생 관리, 가정통신문 발송, 학부모 열람/서명, 인쇄 보고서 등 모든 기능의 사용법을 설명합니다.';
+  }
+
+  // 스크롤 맨 위로
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ═══════ 스크롤 탑 버튼 ═══════ */
+window.addEventListener('scroll', function() {
+  var btn = document.getElementById('goTop');
+  if (window.scrollY > 400) btn.classList.add('show');
+  else btn.classList.remove('show');
+});
+
+/* ═══════ 목차 앵커 스크롤 ═══════ */
+document.querySelectorAll('.toc-link').forEach(function(link) {
+  link.addEventListener('click', function(e) {
+    e.preventDefault();
+    var target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      var offset = 70; // sticky nav height
+      var top = target.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+    }
+  });
+});
+</script>
+</body>
+</html>
